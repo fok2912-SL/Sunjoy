@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>《萬年青星河計劃》數據圖生成器（同事共用版・原生分享強化）</title>
+  <title>《萬年青星河計劃》數據圖生成器（同事共用版・精簡匯出）</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -31,21 +31,15 @@
 </head>
 <body class="text-[#2a2e33] min-h-screen py-6 px-4">
   <div class="max-w-7xl mx-auto">
-    <!-- 頂部標題與操作按鈕 -->
+    <!-- 頂部標題與清除按鈕 -->
     <header class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
       <div>
         <h1 class="text-2xl font-bold text-[#0d3b4c]">《萬年青星河計劃》數據圖生成器</h1>
         <p class="text-sm text-[#4a5559] mt-1">Sun 世代配色版（同事共用・自訂姓名/電話/電郵・雙模式・USD 換算・WhatsApp CTA・JPG/PNG）</p>
       </div>
       <div class="flex flex-wrap gap-2">
-        <button id="resetBtn" class="px-4 py-2 rounded-lg bg-white border border-[#d6c298] text-[#4a5559] text-sm font-medium hover:bg-[#f9f3e3] cursor-pointer">
+        <button id="resetBtn" type="button" class="px-4 py-2 rounded-lg bg-white border border-[#d6c298] text-[#4a5559] text-sm font-medium hover:bg-[#f9f3e3] cursor-pointer">
           清除數字
-        </button>
-        <button id="downloadJpgBtn" class="px-5 py-2 rounded-lg bg-[#c49a45] text-[#0d3b4c] text-sm font-bold hover:bg-[#b38936] shadow-sm cursor-pointer">
-          下載高清 JPG (2400×1350)
-        </button>
-        <button id="downloadBtn" class="px-5 py-2 rounded-lg bg-[#0d3b4c] text-[#f4e9be] text-sm font-bold hover:bg-[#144f66] shadow-sm cursor-pointer">
-          下載高清 PNG (2400×1350)
         </button>
       </div>
     </header>
@@ -240,7 +234,7 @@
           </div>
           <div class="grid grid-cols-2 gap-2">
             <div>
-              <label class="block text-[11px] font-medium text-[#3b474b] mb-1">WhatsApp 號碼（留空跟名片）</label>
+              <label class="block text-[11px] font-medium text-[#3b474b] mb-1">覆寫 WhatsApp 號碼（可留空）</label>
               <input id="waPhone" type="text" placeholder="自動跟隨名片電話" class="w-full px-2.5 py-1.5 text-xs border border-[#d6c298] rounded-lg text-[#2a2e33] bg-white" />
             </div>
             <div>
@@ -302,7 +296,7 @@
         </section>
       </div>
 
-      <!-- 右側：即時預覽畫布＋手機 Save Image / 長按儲存備援 -->
+      <!-- 右側：即時預覽畫布＋精簡匯出區 -->
       <div class="lg:col-span-8 space-y-4">
         <div class="bg-[#fcfaf5] rounded-xl p-4 border border-[#d6c298] shadow-sm">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
@@ -311,11 +305,11 @@
               <span class="text-xs text-[#596468] ml-2">2400 × 1350 px (16:9)</span>
             </div>
             <div class="flex flex-wrap items-center gap-2">
-              <button id="previewSaveJpgBtn" type="button" class="px-3 py-1.5 rounded-lg bg-[#c49a45] text-[#0d3b4c] text-xs font-bold hover:bg-[#b38936] cursor-pointer">
-                Save Image (JPG)
+              <button id="saveJpgBtn" type="button" class="px-3.5 py-1.5 rounded-lg bg-[#c49a45] text-[#0d3b4c] text-xs font-bold hover:bg-[#b38936] cursor-pointer">
+                儲存 JPG
               </button>
-              <button id="previewSavePngBtn" type="button" class="px-3 py-1.5 rounded-lg bg-[#0d3b4c] text-[#f4e9be] text-xs font-bold hover:bg-[#144f66] cursor-pointer">
-                Save Image (PNG)
+              <button id="savePngBtn" type="button" class="px-3.5 py-1.5 rounded-lg bg-[#0d3b4c] text-[#f4e9be] text-xs font-bold hover:bg-[#144f66] cursor-pointer">
+                儲存 PNG
               </button>
               <button id="reopenMobileSaveBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-white border border-[#d6c298] text-xs font-medium text-[#0d3b4c] hover:bg-[#f9f3e3] cursor-pointer">
                 長按備援
@@ -907,8 +901,9 @@
       }, 'image/jpeg', 0.95);
     });
 
-    function saveImageToPhone(mimeType, ext, quality) {
+    function saveImage(mimeType, ext, quality) {
       const fileName = buildFileName(ext);
+      const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
 
       canvas.toBlob(async (blob) => {
         if (!blob) return;
@@ -916,48 +911,24 @@
         const url = URL.createObjectURL(blob);
         activeBlobUrl = url;
 
-        const file = new File([blob], fileName, { type: mimeType });
-        const canNativeShare =
-          typeof navigator.share === 'function' &&
-          (!navigator.canShare || navigator.canShare({ files: [file] }));
+        if (isMobile) {
+          const file = new File([blob], fileName, { type: mimeType });
+          const canNativeShare =
+            typeof navigator.share === 'function' &&
+            (!navigator.canShare || navigator.canShare({ files: [file] }));
 
-        if (canNativeShare) {
-          try {
-            await navigator.share({
-              files: [file],
-              title: fileName,
-            });
-            return;
-          } catch (err) {
-            if (err && err.name === 'AbortError') {
-              showMobileSaveFallback(url, fileName);
+          if (canNativeShare) {
+            try {
+              await navigator.share({ files: [file], title: fileName });
               return;
+            } catch (err) {
+              if (err && err.name === 'AbortError') {
+                showMobileSaveFallback(url, fileName);
+                return;
+              }
             }
           }
-        }
-
-        showMobileSaveFallback(url, fileName);
-      }, mimeType, quality);
-    }
-
-    function exportCanvas(mimeType, ext, quality) {
-      const fileName = buildFileName(ext);
-      const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
-
-      canvas.toBlob((blob) => {
-        if (!blob) return;
-        if (activeBlobUrl) URL.revokeObjectURL(activeBlobUrl);
-        const url = URL.createObjectURL(blob);
-        activeBlobUrl = url;
-
-        if (isMobile) {
           showMobileSaveFallback(url, fileName);
-          const link = document.createElement('a');
-          link.download = fileName;
-          link.href = url;
-          document.body.appendChild(link);
-          link.click();
-          link.remove();
           return;
         }
 
@@ -973,15 +944,8 @@
       }, mimeType, quality);
     }
 
-    document.getElementById('previewSaveJpgBtn').addEventListener('click', () => {
-      saveImageToPhone('image/jpeg', 'jpg', 0.95);
-    });
-    document.getElementById('previewSavePngBtn').addEventListener('click', () => {
-      saveImageToPhone('image/png', 'png');
-    });
-
-    document.getElementById('downloadJpgBtn').addEventListener('click', () => exportCanvas('image/jpeg', 'jpg', 0.95));
-    document.getElementById('downloadBtn').addEventListener('click', () => exportCanvas('image/png', 'png'));
+    document.getElementById('saveJpgBtn').addEventListener('click', () => saveImage('image/jpeg', 'jpg', 0.95));
+    document.getElementById('savePngBtn').addEventListener('click', () => saveImage('image/png', 'png'));
 
     loadAdvisorCard();
     if (document.fonts && document.fonts.ready) {
