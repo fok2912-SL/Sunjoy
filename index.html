@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>《萬年青星河計劃》數據圖生成器（同事共用版・顧問名片）</title>
+  <title>《萬年青星河計劃》數據圖生成器（同事共用版・手機匯出強化）</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -302,14 +302,27 @@
         </section>
       </div>
 
-      <!-- 右側：即時預覽畫布 -->
-      <div class="lg:col-span-8">
+      <!-- 右側：即時預覽畫布＋手機長按儲存備援 -->
+      <div class="lg:col-span-8 space-y-4">
         <div class="bg-[#fcfaf5] rounded-xl p-4 border border-[#d6c298] shadow-sm">
           <div class="flex items-center justify-between mb-3">
             <span class="text-sm font-bold text-[#0d3b4c]">即時預覽</span>
             <span class="text-xs text-[#596468]">匯出尺寸：2400 × 1350 px (16:9)</span>
           </div>
           <canvas id="previewCanvas" width="1200" height="675"></canvas>
+        </div>
+
+        <div id="mobileSavePanel" class="hidden bg-[#f4e9be]/70 rounded-xl p-4 border border-[#c49a45] shadow-sm space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 id="mobileSaveTitle" class="text-sm font-bold text-[#0d3b4c]">手機儲存備援</h3>
+              <p class="text-xs text-[#4a5559]">若瀏覽器未自動下載，請長按下方圖片揀「儲存影像」或「加入相片」。</p>
+            </div>
+            <button id="closeMobileSaveBtn" type="button" class="px-3 py-1.5 rounded-lg bg-white border border-[#c49a45] text-xs font-bold text-[#0d3b4c] cursor-pointer">
+              收起
+            </button>
+          </div>
+          <img id="mobilePreviewImg" src="" alt="長按儲存圖片" class="w-full rounded-xl border border-[#c49a45] bg-white" />
         </div>
       </div>
     </div>
@@ -334,7 +347,6 @@
       'nw_cv_10', 'nw_cv_15', 'nw_cv_20', 'nw_cv_25'
     ];
 
-    // 統一版面比例常數（1200 × 675）
     const LAYOUT = {
       marginX: 36,
       titleY: 46,
@@ -342,42 +354,25 @@
       badgeStartX: 466,
       badgeRow1Y: 112,
       badgeRow2Y: 158,
-      cols: {
-        x: [312, 492, 672, 852],
-        w: 160,
-        gap: 20,
-      },
+      cols: { x: [312, 492, 672, 852], w: 160, gap: 20 },
       both: {
         ribbon: { x: 410, y: 204, w: 380, h: 44 },
         pctPill: { x: 512, y: 243, w: 176, h: 25 },
-        wHeaderY: 282,
-        wHeaderH: 30,
-        wCardY: 318,
-        wCardH: 132,
+        wHeaderY: 282, wHeaderH: 30, wCardY: 318, wCardH: 132,
         dividerY: 464,
-        nwHeaderY: 476,
-        nwHeaderH: 29,
-        nwCardY: 511,
-        nwCardH: 60,
-        rightLabelX: 1026,
-        inheritBox: { x: 1106, w: 64, h: 27, r: 8 },
+        nwHeaderY: 476, nwHeaderH: 29, nwCardY: 511, nwCardH: 60,
+        rightLabelX: 1026, inheritBox: { x: 1106, w: 64, h: 27, r: 8 },
       },
       noWithdraw: {
         ribbon: { x: 370, y: 214, w: 460, h: 48 },
         accPill: { x: 370, y: 272, w: 460, h: 34 },
-        cardW: 214,
-        gap: 24,
-        headerY: 326,
-        headerH: 40,
-        cardY: 376,
-        cardH: 178,
+        cardW: 214, gap: 24, headerY: 326, headerH: 40, cardY: 376, cardH: 178,
       },
       summary: { x: 42, y: 586, w: 1116, h: 36, r: 10 },
       footerY: 639,
       disclaimerY: 658,
     };
 
-    // Sun 世代色系
     const TEAL_DARK = '#0d3b4c';
     const TEAL_MID = '#144f66';
     const CREAM_BG = '#f4e9be';
@@ -388,6 +383,7 @@
 
     let summaryManuallyEdited = false;
     let waManuallyEdited = false;
+    let activeBlobUrl = '';
 
     function loadAdvisorCard() {
       try {
@@ -402,12 +398,11 @@
 
     function saveAdvisorCard() {
       try {
-        const payload = {
+        localStorage.setItem(CARD_STORAGE_KEY, JSON.stringify({
           name: document.getElementById('advisorName').value.trim(),
           phone: document.getElementById('advisorPhone').value.trim(),
           email: document.getElementById('advisorEmail').value.trim(),
-        };
-        localStorage.setItem(CARD_STORAGE_KEY, JSON.stringify(payload));
+        }));
       } catch (_) {}
     }
 
@@ -445,17 +440,14 @@
       document.getElementById('annualWithdrawWrap').classList.toggle('hidden', isNoWithdraw);
       document.getElementById('wAccRow').classList.toggle('hidden', isNoWithdraw);
       document.getElementById('withdrawSection').classList.toggle('hidden', isNoWithdraw);
-
-      const isFxUsd = document.getElementById('currency').value === 'USD_FX';
-      document.getElementById('fxWrap').classList.toggle('hidden', !isFxUsd);
+      document.getElementById('fxWrap').classList.toggle('hidden', document.getElementById('currency').value !== 'USD_FX');
     }
 
     function formatGrowth(value, base) {
       if (!base || base <= 0) return '';
       const ratio = value / base;
       const pct = (ratio - 1) * 100;
-      const sign = pct >= 0 ? '+' : '';
-      return `${ratio.toFixed(2)}x (${sign}${Math.round(pct)}%)`;
+      return `${ratio.toFixed(2)}x (${pct >= 0 ? '+' : ''}${Math.round(pct)}%)`;
     }
 
     function getCurrencyState() {
@@ -463,11 +455,7 @@
       const isFxUsd = currencyMode === 'USD_FX';
       const fxRate = Math.max(0.01, Number(document.getElementById('fxRate').value) || 7.8);
       const displayCurrency = isFxUsd ? 'USD' : currencyMode;
-      const fmt = (n) => {
-        const raw = Number(n) || 0;
-        const val = isFxUsd ? raw / fxRate : raw;
-        return '$' + Math.round(val).toLocaleString('en-US');
-      };
+      const fmt = (n) => '$' + Math.round(isFxUsd ? (Number(n) || 0) / fxRate : (Number(n) || 0)).toLocaleString('en-US');
       return { currencyMode, isFxUsd, fxRate, displayCurrency, fmt };
     }
 
@@ -521,10 +509,12 @@
       const cta = document.getElementById('waCta').value.trim() || '歡迎隨時查詢詳細建議書';
       const fxLine = isFxUsd ? `\n（註：USD 按參考匯率 ${fxRate.toFixed(2)} 估算）` : '';
 
-      const advisorName = document.getElementById('advisorName').value.trim();
-      const advisorPhone = document.getElementById('advisorPhone').value.trim();
-      const advisorEmail = document.getElementById('advisorEmail').value.trim();
-      const sigParts = [advisorName, COMPANY_TITLE, advisorPhone, advisorEmail].filter(Boolean);
+      const sigParts = [
+        document.getElementById('advisorName').value.trim(),
+        COMPANY_TITLE,
+        document.getElementById('advisorPhone').value.trim(),
+        document.getElementById('advisorEmail').value.trim(),
+      ].filter(Boolean);
       const sigLine = sigParts.length > 0 ? `\n— ${sigParts.join(' · ')}` : '';
 
       let body = '';
@@ -544,7 +534,6 @@
           `• 每年提取 ${fmt(annualWithdraw)}（${pctText}）：25年已拎 ${fmt(extracted25)}、預期總額 ${fmt(total25)}\n` +
           `• 不提取滾存：25年後預期退保價值 ${fmt(nw25)}`;
       }
-
       return `${body}${fxLine}\n\n👉 ${cta}${sigLine}\n非保證紅利／回報按現行假設計算，實際以保單條款為準。`;
     }
 
@@ -553,8 +542,9 @@
       const fallbackPhone = (document.getElementById('advisorPhone').value || '').trim();
       const phoneDigits = (overridePhone || fallbackPhone).replace(/[^\d]/g, '');
       const text = encodeURIComponent(document.getElementById('waCopyText').value || '');
-      const link = document.getElementById('openWaLink');
-      link.href = phoneDigits ? `https://wa.me/${phoneDigits}?text=${text}` : `https://wa.me/?text=${text}`;
+      document.getElementById('openWaLink').href = phoneDigits
+        ? `https://wa.me/${phoneDigits}?text=${text}`
+        : `https://wa.me/?text=${text}`;
     }
 
     function roundRect(x, y, w, h, r, fill, stroke, lineWidth = 1.5) {
@@ -565,31 +555,16 @@
       ctx.arcTo(x, y + h, x, y, r);
       ctx.arcTo(x, y, x + w, y, r);
       ctx.closePath();
-      if (fill) {
-        ctx.fillStyle = fill;
-        ctx.fill();
-      }
-      if (stroke) {
-        ctx.strokeStyle = stroke;
-        ctx.lineWidth = lineWidth;
-        ctx.stroke();
-      }
+      if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+      if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lineWidth; ctx.stroke(); }
     }
 
     function drawCheckBadge(x, y, text) {
       roundRect(x, y - 10, 20, 20, 4, TEAL_DARK, null);
-      ctx.strokeStyle = CREAM_BG;
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.moveTo(x + 4.5, y);
-      ctx.lineTo(x + 8.5, y + 4.5);
-      ctx.lineTo(x + 15.5, y - 4);
-      ctx.stroke();
-
-      ctx.fillStyle = CHARCOAL;
-      ctx.font = '700 18px "Noto Sans TC", sans-serif';
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'middle';
+      ctx.strokeStyle = CREAM_BG; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(x + 4.5, y); ctx.lineTo(x + 8.5, y + 4.5); ctx.lineTo(x + 15.5, y - 4); ctx.stroke();
+      ctx.fillStyle = CHARCOAL; ctx.font = '700 18px "Noto Sans TC", sans-serif';
+      ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
       ctx.fillText(text, x + 28, y + 0.5);
     }
 
@@ -598,7 +573,6 @@
       ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(145, 0); ctx.quadraticCurveTo(50, 35, 0, 120); ctx.closePath(); ctx.fill();
       ctx.fillStyle = GOLD_BORDER;
       ctx.beginPath(); ctx.moveTo(145, 0); ctx.lineTo(165, 0); ctx.quadraticCurveTo(58, 42, 0, 136); ctx.lineTo(0, 120); ctx.quadraticCurveTo(50, 35, 145, 0); ctx.closePath(); ctx.fill();
-
       ctx.fillStyle = TEAL_DARK;
       ctx.beginPath(); ctx.moveTo(W, H); ctx.lineTo(W - 180, H); ctx.quadraticCurveTo(W - 60, H - 30, W, H - 105); ctx.closePath(); ctx.fill();
       ctx.fillStyle = GOLD_BORDER;
@@ -607,9 +581,7 @@
 
     function drawBreakevenBadge(x, y) {
       roundRect(x, y, 52, 17, 8.5, CREAM_BG, GOLD_BORDER, 1.2);
-      ctx.fillStyle = TEAL_DARK;
-      ctx.font = '900 10px "Noto Sans TC", sans-serif';
-      ctx.textAlign = 'center';
+      ctx.fillStyle = TEAL_DARK; ctx.font = '900 10px "Noto Sans TC", sans-serif'; ctx.textAlign = 'center';
       ctx.fillText('已回本', x + 26, y + 9);
     }
 
@@ -617,7 +589,6 @@
       syncFormVisibility();
       const mode = getDisplayMode();
       const { fxRate, isFxUsd, displayCurrency, fmt } = getCurrencyState();
-
       const title = document.getElementById('planTitle').value || '《萬年青星河計劃》';
       const principal = Number(document.getElementById('principal').value) || 0;
       const rebate = Number(document.getElementById('rebate').value) || 0;
@@ -625,34 +596,26 @@
       const growthBase = document.getElementById('growthBase').value === 'net' ? netPrincipal : principal;
       const showGrowth = document.getElementById('showGrowth').checked;
       const showBreakeven = document.getElementById('showBreakeven').checked;
-
       const annualWithdraw = Number(document.getElementById('annualWithdraw').value) || 0;
       const withdrawPct = principal > 0 ? ((annualWithdraw / principal) * 100) : 0;
       const pctText = Number.isInteger(withdrawPct) ? `${withdrawPct}%` : `${withdrawPct.toFixed(1)}%`;
-
       const wAccLabel = document.getElementById('w_acc_label').value;
       const wAccBadge = document.getElementById('w_acc_badge').value;
       const wAccDots = document.getElementById('w_acc_dots').value.split(',').map(s => s.trim()).filter(Boolean);
       const nwAccLabel = document.getElementById('nw_acc_label').value;
 
       const summaryInput = document.getElementById('summaryText');
-      if (!summaryManuallyEdited) {
-        summaryInput.value = buildAutoSummary();
-      }
+      if (!summaryManuallyEdited) summaryInput.value = buildAutoSummary();
       const showSummary = document.getElementById('showSummary').checked;
       const summaryText = summaryInput.value.trim();
 
       const waInput = document.getElementById('waCopyText');
-      if (!waManuallyEdited) {
-        waInput.value = buildWhatsAppCopy();
-      }
+      if (!waManuallyEdited) waInput.value = buildWhatsAppCopy();
       syncWhatsAppLink();
 
       const showDisclaimer = document.getElementById('showDisclaimer').checked;
       const baseDisclaimer = document.getElementById('disclaimerText').value;
-      const disclaimerText = isFxUsd
-        ? `${baseDisclaimer}（USD 按參考匯率 ${fxRate.toFixed(2)} 估算，非實際保單幣種）`
-        : baseDisclaimer;
+      const disclaimerText = isFxUsd ? `${baseDisclaimer}（USD 按參考匯率 ${fxRate.toFixed(2)} 估算，非實際保單幣種）` : baseDisclaimer;
       const showAdvisorFooter = document.getElementById('showAdvisorFooter').checked;
       const advisorText = buildAdvisorFooterText();
 
@@ -662,29 +625,18 @@
       const wCv = years.map(y => Number(document.getElementById(`w_cv_${y}`).value) || 0);
       const nwCv = years.map(y => Number(document.getElementById(`nw_cv_${y}`).value) || 0);
 
-      // 數據合理性提示
       const notices = [];
       if (rebate >= principal && principal > 0) notices.push('一筆過回贈高於或等於總本金，請核對。');
-      if (mode === 'both' && years.some((_, i) => wCv[i] > nwCv[i] && nwCv[i] > 0)) {
-        notices.push('部分年期「提取後退保價值」高於「不提取退保價值」，請核對計劃書。');
-      }
+      if (mode === 'both' && years.some((_, i) => wCv[i] > nwCv[i] && nwCv[i] > 0)) notices.push('部分年期「提取後退保價值」高於「不提取退保價值」，請核對計劃書。');
       const auditEl = document.getElementById('auditNotice');
-      if (notices.length > 0) {
-        auditEl.textContent = '核對提示：' + notices.join(' ');
-        auditEl.classList.remove('hidden');
-      } else {
-        auditEl.classList.add('hidden');
-      }
+      auditEl.textContent = notices.length > 0 ? '核對提示：' + notices.join(' ') : '';
+      auditEl.classList.toggle('hidden', notices.length === 0);
 
       ctx.save();
       ctx.scale(SCALE, SCALE);
-
       const bgGrad = ctx.createLinearGradient(0, 0, W, H);
-      bgGrad.addColorStop(0, '#fdfcf9');
-      bgGrad.addColorStop(1, '#f3eee2');
-      ctx.fillStyle = bgGrad;
-      ctx.fillRect(0, 0, W, H);
-
+      bgGrad.addColorStop(0, '#fdfcf9'); bgGrad.addColorStop(1, '#f3eee2');
+      ctx.fillStyle = bgGrad; ctx.fillRect(0, 0, W, H);
       drawCorners();
 
       ctx.textBaseline = 'middle';
@@ -721,7 +673,6 @@
         const nw = LAYOUT.noWithdraw;
         roundRect(nw.ribbon.x, nw.ribbon.y, nw.ribbon.w, nw.ribbon.h, 24, TEAL_DARK, GOLD_BORDER, 2.5);
         fitText(`不提取・長線滾存增值（${displayCurrency}）`, W / 2, nw.ribbon.y + nw.ribbon.h / 2 + 1, nw.ribbon.w - 36, 23, '900', 'center', '#ffffff');
-
         roundRect(nw.accPill.x, nw.accPill.y, nw.accPill.w, nw.accPill.h, 17, CREAM_BG, GOLD_BORDER, 1.8);
         const dotText = wAccDots.length > 0 ? `  |  第 ${wAccDots.join(' / ')} 年` : '';
         fitText(`${nwAccLabel}${dotText}`, W / 2, nw.accPill.y + nw.accPill.h / 2 + 1, nw.accPill.w - 30, 17, '700', 'center', TEAL_DARK);
@@ -738,15 +689,12 @@
           roundRect(x, nw.headerY, nw.cardW, nw.headerH, 13, TEAL_MID, null);
           ctx.fillStyle = '#ffffff'; ctx.font = '900 22px "Noto Sans TC", sans-serif'; ctx.textAlign = 'center';
           ctx.fillText(`${yr}年後`, x + nw.cardW / 2, nw.headerY + nw.headerH / 2 + 1);
-
           if (isBreakeven) drawBreakevenBadge(x + nw.cardW - 58, nw.headerY - 9);
 
           roundRect(x, nw.cardY, nw.cardW, nw.cardH, 15, CARD_WHITE, GOLD_BORDER, 2.4);
           ctx.fillStyle = MUTED_SLATE; ctx.font = '500 15px "Noto Sans TC", sans-serif';
           ctx.fillText('預期退保價值', x + nw.cardW / 2, nw.cardY + 34);
-
           fitText(fmt(cv), x + nw.cardW / 2, nw.cardY + 82, nw.cardW - 22, 30, '900', 'center', TEAL_DARK);
-
           if (growthText) {
             roundRect(x + 16, nw.cardY + 118, nw.cardW - 32, 36, 18, TEAL_DARK, null);
             fitText(growthText, x + nw.cardW / 2, nw.cardY + 137, nw.cardW - 44, 15, '700', 'center', CREAM_BG);
@@ -755,11 +703,9 @@
 
         const inhX = startX + 4 * (nw.cardW + nw.gap) + 16;
         ctx.fillStyle = CHARCOAL; ctx.font = '900 21px "Noto Sans TC", sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText('120歲', inhX + 36, nw.cardY + 54);
-        ctx.fillText('↓', inhX + 36, nw.cardY + 86);
+        ctx.fillText('120歲', inhX + 36, nw.cardY + 54); ctx.fillText('↓', inhX + 36, nw.cardY + 86);
         roundRect(inhX + 2, nw.cardY + 112, 68, 38, 10, CREAM_BG, GOLD_BORDER, 1.8);
-        ctx.fillStyle = TEAL_DARK; ctx.font = '900 19px "Noto Sans TC", sans-serif';
-        ctx.fillText('傳承', inhX + 36, nw.cardY + 132);
+        ctx.fillStyle = TEAL_DARK; ctx.font = '900 19px "Noto Sans TC", sans-serif'; ctx.fillText('傳承', inhX + 36, nw.cardY + 132);
       } else {
         const b = LAYOUT.both;
         const colX = LAYOUT.cols.x;
@@ -767,7 +713,6 @@
 
         roundRect(b.ribbon.x, b.ribbon.y, b.ribbon.w, b.ribbon.h, 22, TEAL_DARK, GOLD_BORDER, 2.5);
         fitText(`每年提取 ${fmt(annualWithdraw)}（${displayCurrency}）`, W / 2, b.ribbon.y + b.ribbon.h / 2 + 1, b.ribbon.w - 30, 23, '900', 'center', '#ffffff');
-
         roundRect(b.pctPill.x, b.pctPill.y, b.pctPill.w, b.pctPill.h, 12.5, CREAM_BG, GOLD_BORDER, 1.8);
         ctx.fillStyle = TEAL_DARK; ctx.font = '900 16px "Noto Sans TC", sans-serif'; ctx.textAlign = 'center';
         ctx.fillText(`本金 ${pctText}`, W / 2, b.pctPill.y + b.pctPill.h / 2 + 1);
@@ -812,14 +757,11 @@
           ctx.fillStyle = MUTED_SLATE; ctx.font = '500 12.5px "Noto Sans TC", sans-serif';
           ctx.fillText('已提取：', x + colW / 2, b.wCardY + 15);
           fitText(fmt(extracted), x + colW / 2, b.wCardY + 33, colW - 14, 19, '900', 'center', CHARCOAL);
-
           ctx.strokeStyle = '#e5dcc5'; ctx.lineWidth = 1;
           ctx.beginPath(); ctx.moveTo(x + 12, b.wCardY + 46); ctx.lineTo(x + colW - 12, b.wCardY + 46); ctx.stroke();
-
           ctx.fillStyle = MUTED_SLATE; ctx.font = '500 12px "Noto Sans TC", sans-serif';
           ctx.fillText('預期退保價值：', x + colW / 2, b.wCardY + 59);
           fitText(fmt(cv), x + colW / 2, b.wCardY + 77, colW - 14, 19, '900', 'center', CHARCOAL);
-
           roundRect(x, b.wCardY + 87, colW, 45, 9, TEAL_DARK, null);
           ctx.fillStyle = CREAM_BG; ctx.font = '500 11px "Noto Sans TC", sans-serif';
           ctx.fillText('預期總額：', x + colW / 2, b.wCardY + 98);
@@ -839,7 +781,6 @@
         roundRect(36, b.nwHeaderY, 200, b.nwHeaderH, 14.5, TEAL_DARK, null);
         ctx.fillStyle = CREAM_BG; ctx.font = '700 19px "Noto Sans TC", sans-serif'; ctx.textAlign = 'center';
         ctx.fillText('不提取情況', 136, b.nwHeaderY + b.nwHeaderH / 2 + 1);
-
         ctx.fillStyle = CHARCOAL; ctx.font = '700 17px "Noto Sans TC", sans-serif';
         ctx.fillText(nwAccLabel, 136, b.nwCardY + 26);
 
@@ -858,7 +799,6 @@
           ctx.fillStyle = MUTED_SLATE; ctx.font = '500 12px "Noto Sans TC", sans-serif';
           ctx.fillText('預期退保價值：', x + colW / 2, b.nwCardY + 15);
           fitText(fmt(cv), x + colW / 2, b.nwCardY + 34, colW - 14, 19.5, '900', 'center', TEAL_DARK);
-
           if (growthText) {
             roundRect(x + 14, b.nwCardY + 42, colW - 28, 15, 7.5, CREAM_BG, null);
             fitText(growthText, x + colW / 2, b.nwCardY + 50, colW - 36, 10, '700', 'center', TEAL_DARK);
@@ -877,28 +817,17 @@
         roundRect(s.x, s.y, s.w, s.h, s.r, CREAM_BG, GOLD_BORDER, 1.8);
         fitText(summaryText, W / 2, s.y + s.h / 2 + 1, s.w - 32, 14.5, '700', 'center', TEAL_DARK);
       }
-
-      if (showAdvisorFooter && advisorText.trim()) {
-        fitText(advisorText, W / 2, LAYOUT.footerY, W - 240, 13.5, '700', 'center', TEAL_DARK);
-      }
-      if (showDisclaimer && disclaimerText.trim()) {
-        fitText(disclaimerText, W / 2, LAYOUT.disclaimerY, W - 240, 11, '400', 'center', MUTED_SLATE);
-      }
-
+      if (showAdvisorFooter && advisorText.trim()) fitText(advisorText, W / 2, LAYOUT.footerY, W - 240, 13.5, '700', 'center', TEAL_DARK);
+      if (showDisclaimer && disclaimerText.trim()) fitText(disclaimerText, W / 2, LAYOUT.disclaimerY, W - 240, 11, '400', 'center', MUTED_SLATE);
       ctx.restore();
     }
 
     ['advisorName', 'advisorPhone', 'advisorEmail'].forEach(id => {
-      document.getElementById(id).addEventListener('input', () => {
-        saveAdvisorCard();
-        render();
-      });
+      document.getElementById(id).addEventListener('input', () => { saveAdvisorCard(); render(); });
     });
 
     document.getElementById('clearCardBtn').addEventListener('click', () => {
-      document.getElementById('advisorName').value = '';
-      document.getElementById('advisorPhone').value = '';
-      document.getElementById('advisorEmail').value = '';
+      ['advisorName', 'advisorPhone', 'advisorEmail'].forEach(id => { document.getElementById(id).value = ''; });
       try { localStorage.removeItem(CARD_STORAGE_KEY); } catch (_) {}
       render();
     });
@@ -909,51 +838,25 @@
       el.addEventListener('change', render);
     });
 
-    document.getElementById('summaryText').addEventListener('input', () => {
-      summaryManuallyEdited = true;
-      render();
-    });
-
-    document.getElementById('regenSummaryBtn').addEventListener('click', () => {
-      summaryManuallyEdited = false;
-      render();
-    });
-
+    document.getElementById('summaryText').addEventListener('input', () => { summaryManuallyEdited = true; render(); });
+    document.getElementById('regenSummaryBtn').addEventListener('click', () => { summaryManuallyEdited = false; render(); });
     document.getElementById('copySummaryBtn').addEventListener('click', () => {
-      const text = document.getElementById('summaryText').value;
-      navigator.clipboard?.writeText(text);
-      const btn = document.getElementById('copySummaryBtn');
-      const old = btn.textContent;
-      btn.textContent = '已複製 ✓';
-      setTimeout(() => { btn.textContent = old; }, 1400);
+      navigator.clipboard?.writeText(document.getElementById('summaryText').value);
+      const btn = document.getElementById('copySummaryBtn'); const old = btn.textContent;
+      btn.textContent = '已複製 ✓'; setTimeout(() => { btn.textContent = old; }, 1400);
     });
 
-    document.getElementById('waCopyText').addEventListener('input', () => {
-      waManuallyEdited = true;
-      syncWhatsAppLink();
-    });
-
-    document.getElementById('regenWaBtn').addEventListener('click', () => {
-      waManuallyEdited = false;
-      render();
-    });
-
+    document.getElementById('waCopyText').addEventListener('input', () => { waManuallyEdited = true; syncWhatsAppLink(); });
+    document.getElementById('regenWaBtn').addEventListener('click', () => { waManuallyEdited = false; render(); });
     document.getElementById('copyWaBtn').addEventListener('click', () => {
-      const text = document.getElementById('waCopyText').value;
-      navigator.clipboard?.writeText(text);
-      const btn = document.getElementById('copyWaBtn');
-      const old = btn.textContent;
-      btn.textContent = '已複製 ✓';
-      setTimeout(() => { btn.textContent = old; }, 1400);
+      navigator.clipboard?.writeText(document.getElementById('waCopyText').value);
+      const btn = document.getElementById('copyWaBtn'); const old = btn.textContent;
+      btn.textContent = '已複製 ✓'; setTimeout(() => { btn.textContent = old; }, 1400);
     });
 
     document.getElementById('resetBtn').addEventListener('click', () => {
-      NUMERIC_FIELD_IDS.forEach(id => {
-        document.getElementById(id).value = '';
-      });
-      summaryManuallyEdited = false;
-      waManuallyEdited = false;
-      render();
+      NUMERIC_FIELD_IDS.forEach(id => { document.getElementById(id).value = ''; });
+      summaryManuallyEdited = false; waManuallyEdited = false; render();
     });
 
     function buildFileName(ext) {
@@ -966,19 +869,55 @@
       return `${title}_${displayCurrency}${shownPrincipal}${fxTag}${suffix}.${ext}`;
     }
 
-    document.getElementById('downloadJpgBtn').addEventListener('click', () => {
-      const link = document.createElement('a');
-      link.download = buildFileName('jpg');
-      link.href = canvas.toDataURL('image/jpeg', 0.95);
-      link.click();
+    function showMobileSaveFallback(url, fileName) {
+      const panel = document.getElementById('mobileSavePanel');
+      const img = document.getElementById('mobilePreviewImg');
+      const title = document.getElementById('mobileSaveTitle');
+      img.src = url;
+      title.textContent = `手機儲存備援（${fileName}）`;
+      panel.classList.remove('hidden');
+      panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    document.getElementById('closeMobileSaveBtn').addEventListener('click', () => {
+      document.getElementById('mobileSavePanel').classList.add('hidden');
     });
 
-    document.getElementById('downloadBtn').addEventListener('click', () => {
-      const link = document.createElement('a');
-      link.download = buildFileName('png');
-      link.href = canvas.toDataURL('image/png');
-      link.click();
-    });
+    function exportCanvas(mimeType, ext, quality) {
+      const fileName = buildFileName(ext);
+      const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+
+      canvas.toBlob((blob) => {
+        if (!blob) return;
+        if (activeBlobUrl) URL.revokeObjectURL(activeBlobUrl);
+        const url = URL.createObjectURL(blob);
+        activeBlobUrl = url;
+
+        if (isMobile) {
+          showMobileSaveFallback(url, fileName);
+          const link = document.createElement('a');
+          link.download = fileName;
+          link.href = url;
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+          return;
+        }
+
+        const link = document.createElement('a');
+        link.download = fileName;
+        link.href = url;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => {
+          if (activeBlobUrl === url) { URL.revokeObjectURL(url); activeBlobUrl = ''; }
+        }, 15000);
+      }, mimeType, quality);
+    }
+
+    document.getElementById('downloadJpgBtn').addEventListener('click', () => exportCanvas('image/jpeg', 'jpg', 0.95));
+    document.getElementById('downloadBtn').addEventListener('click', () => exportCanvas('image/png', 'png'));
 
     loadAdvisorCard();
     if (document.fonts && document.fonts.ready) {
