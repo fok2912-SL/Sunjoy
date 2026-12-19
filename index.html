@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>《萬年青星河計劃》數據圖生成器（顧問專業版・WhatsApp 文案）</title>
+  <title>《萬年青星河計劃》數據圖生成器（同事共用版・顧問名片）</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -19,10 +19,10 @@
       border-radius: 12px;
       box-shadow: 0 12px 32px rgba(13, 59, 76, 0.16);
     }
-    input[type="number"], input[type="text"], select, textarea {
+    input[type="number"], input[type="text"], input[type="email"], input[type="tel"], select, textarea {
       transition: border-color 0.2s, box-shadow 0.2s;
     }
-    input[type="number"]:focus, input[type="text"]:focus, select:focus, textarea:focus {
+    input[type="number"]:focus, input[type="text"]:focus, input[type="email"]:focus, input[type="tel"]:focus, select:focus, textarea:focus {
       outline: none;
       border-color: #0d3b4c;
       box-shadow: 0 0 0 3px rgba(13, 59, 76, 0.16);
@@ -35,11 +35,11 @@
     <header class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
       <div>
         <h1 class="text-2xl font-bold text-[#0d3b4c]">《萬年青星河計劃》數據圖生成器</h1>
-        <p class="text-sm text-[#4a5559] mt-1">Sun 世代配色版（雙模式・USD 原幣/估算換算・單行總結・WhatsApp CTA・JPG/PNG 匯出）</p>
+        <p class="text-sm text-[#4a5559] mt-1">Sun 世代配色版（同事共用・自訂姓名/電話/電郵・雙模式・USD 換算・WhatsApp CTA・JPG/PNG）</p>
       </div>
       <div class="flex flex-wrap gap-2">
         <button id="resetBtn" class="px-4 py-2 rounded-lg bg-white border border-[#d6c298] text-[#4a5559] text-sm font-medium hover:bg-[#f9f3e3] cursor-pointer">
-          重設範例
+          清除數字
         </button>
         <button id="downloadJpgBtn" class="px-5 py-2 rounded-lg bg-[#c49a45] text-[#0d3b4c] text-sm font-bold hover:bg-[#b38936] shadow-sm cursor-pointer">
           下載高清 JPG (2400×1350)
@@ -240,8 +240,8 @@
           </div>
           <div class="grid grid-cols-2 gap-2">
             <div>
-              <label class="block text-[11px] font-medium text-[#3b474b] mb-1">WhatsApp 號碼</label>
-              <input id="waPhone" type="text" value="+85260203169" class="w-full px-2.5 py-1.5 text-xs border border-[#d6c298] rounded-lg text-[#2a2e33] bg-white" />
+              <label class="block text-[11px] font-medium text-[#3b474b] mb-1">WhatsApp 號碼（留空跟名片）</label>
+              <input id="waPhone" type="text" placeholder="自動跟隨名片電話" class="w-full px-2.5 py-1.5 text-xs border border-[#d6c298] rounded-lg text-[#2a2e33] bg-white" />
             </div>
             <div>
               <label class="block text-[11px] font-medium text-[#3b474b] mb-1">CTA 行動呼籲</label>
@@ -262,19 +262,43 @@
           </div>
         </section>
 
-        <!-- 7. 合規免責與顧問頁尾 -->
-        <section class="bg-[#fcfaf5] rounded-xl p-4 border border-[#d6c298] shadow-sm space-y-3">
-          <h2 class="text-sm font-bold text-[#0d3b4c] border-b border-[#efe5ce] pb-2">7. 合規免責與顧問頁尾</h2>
+        <!-- 7. 合規免責與顧問名片頁尾（同事共用） -->
+        <section class="bg-[#fcfaf5] rounded-xl p-4 border border-[#c49a45] shadow-sm space-y-3">
+          <div class="flex items-center justify-between border-b border-[#efe5ce] pb-2">
+            <h2 class="text-sm font-bold text-[#0d3b4c]">7. 顧問名片頁尾與免責</h2>
+            <button id="clearCardBtn" type="button" class="text-[11px] text-[#596468] underline hover:text-[#0d3b4c] cursor-pointer">
+              清除名片紀錄
+            </button>
+          </div>
+
           <label class="flex items-center gap-2 text-xs font-medium text-[#0d3b4c] cursor-pointer">
+            <input id="showAdvisorFooter" type="checkbox" checked class="accent-[#0d3b4c] w-4 h-4" />
+            顯示顧問名片頁尾（保留「永明金融理財顧問」）
+          </label>
+
+          <div class="bg-[#f4e9be]/50 border border-[#d6c298] rounded-lg p-3 space-y-2.5">
+            <div class="text-[11px] font-bold text-[#0d3b4c]">同事個人資料（自動儲存於此瀏覽器）</div>
+            <div>
+              <label class="block text-[11px] font-medium text-[#3b474b] mb-1">姓名</label>
+              <input id="advisorName" type="text" placeholder="例如：陳大文 / Alex Chan" class="w-full px-3 py-1.5 text-xs border border-[#d6c298] rounded-lg text-[#2a2e33] bg-white" />
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[11px] font-medium text-[#3b474b] mb-1">電話 / WhatsApp</label>
+                <input id="advisorPhone" type="tel" placeholder="例如：+852 9123 4567" class="w-full px-3 py-1.5 text-xs border border-[#d6c298] rounded-lg text-[#2a2e33] bg-white" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-medium text-[#3b474b] mb-1">電郵</label>
+                <input id="advisorEmail" type="email" placeholder="name@sunlife.com.hk" class="w-full px-3 py-1.5 text-xs border border-[#d6c298] rounded-lg text-[#2a2e33] bg-white" />
+              </div>
+            </div>
+          </div>
+
+          <label class="flex items-center gap-2 text-xs font-medium text-[#0d3b4c] cursor-pointer pt-1">
             <input id="showDisclaimer" type="checkbox" checked class="accent-[#0d3b4c] w-4 h-4" />
             顯示免責聲明底欄
           </label>
           <input id="disclaimerText" type="text" value="註：以上數字僅供說明參考，非保證紅利／回報按現行假設計算，實際以保單條款及計劃書為準。" class="w-full px-3 py-2 text-xs border border-[#d6c298] rounded-lg text-[#2a2e33] bg-white" />
-          <label class="flex items-center gap-2 text-xs font-medium text-[#0d3b4c] cursor-pointer pt-1">
-            <input id="showAdvisorFooter" type="checkbox" checked class="accent-[#0d3b4c] w-4 h-4" />
-            顯示顧問名片頁尾
-          </label>
-          <input id="advisorText" type="text" value="Jeff Fok · 永明金融理財顧問 · WhatsApp +85260203169 · IG @colorful.life.4u" class="w-full px-3 py-2 text-xs border border-[#d6c298] rounded-lg text-[#2a2e33] bg-white" />
         </section>
       </div>
 
@@ -300,6 +324,15 @@
     const H = 675;
     canvas.width = W * SCALE;
     canvas.height = H * SCALE;
+
+    const CARD_STORAGE_KEY = 'sunlife_galaxy_advisor_card_v1';
+    const COMPANY_TITLE = '永明金融理財顧問';
+
+    const NUMERIC_FIELD_IDS = [
+      'principal', 'rebate', 'annualWithdraw',
+      'w_cv_10', 'w_cv_15', 'w_cv_20', 'w_cv_25',
+      'nw_cv_10', 'nw_cv_15', 'nw_cv_20', 'nw_cv_25'
+    ];
 
     // 統一版面比例常數（1200 × 675）
     const LAYOUT = {
@@ -356,6 +389,40 @@
     let summaryManuallyEdited = false;
     let waManuallyEdited = false;
 
+    function loadAdvisorCard() {
+      try {
+        const raw = localStorage.getItem(CARD_STORAGE_KEY);
+        if (!raw) return;
+        const card = JSON.parse(raw);
+        if (card.name) document.getElementById('advisorName').value = card.name;
+        if (card.phone) document.getElementById('advisorPhone').value = card.phone;
+        if (card.email) document.getElementById('advisorEmail').value = card.email;
+      } catch (_) {}
+    }
+
+    function saveAdvisorCard() {
+      try {
+        const payload = {
+          name: document.getElementById('advisorName').value.trim(),
+          phone: document.getElementById('advisorPhone').value.trim(),
+          email: document.getElementById('advisorEmail').value.trim(),
+        };
+        localStorage.setItem(CARD_STORAGE_KEY, JSON.stringify(payload));
+      } catch (_) {}
+    }
+
+    function buildAdvisorFooterText() {
+      const name = document.getElementById('advisorName').value.trim();
+      const phone = document.getElementById('advisorPhone').value.trim();
+      const email = document.getElementById('advisorEmail').value.trim();
+      const parts = [];
+      if (name) parts.push(name);
+      parts.push(COMPANY_TITLE);
+      if (phone) parts.push(`WhatsApp ${phone}`);
+      if (email) parts.push(email);
+      return parts.join(' · ');
+    }
+
     function fitText(text, x, y, maxWidth, baseSize, weight = '900', align = 'center', color = CHARCOAL) {
       let size = baseSize;
       ctx.font = `${weight} ${size}px "Noto Sans TC", sans-serif`;
@@ -371,11 +438,6 @@
     function getDisplayMode() {
       const checked = document.querySelector('input[name="displayMode"]:checked');
       return checked ? checked.value : 'both';
-    }
-
-    function setDisplayMode(mode) {
-      const radio = document.querySelector(`input[name="displayMode"][value="${mode}"]`);
-      if (radio) radio.checked = true;
     }
 
     function syncFormVisibility() {
@@ -459,6 +521,12 @@
       const cta = document.getElementById('waCta').value.trim() || '歡迎隨時查詢詳細建議書';
       const fxLine = isFxUsd ? `\n（註：USD 按參考匯率 ${fxRate.toFixed(2)} 估算）` : '';
 
+      const advisorName = document.getElementById('advisorName').value.trim();
+      const advisorPhone = document.getElementById('advisorPhone').value.trim();
+      const advisorEmail = document.getElementById('advisorEmail').value.trim();
+      const sigParts = [advisorName, COMPANY_TITLE, advisorPhone, advisorEmail].filter(Boolean);
+      const sigLine = sigParts.length > 0 ? `\n— ${sigParts.join(' · ')}` : '';
+
       let body = '';
       if (mode === 'no_withdraw' || angle === 'legacy') {
         body = `${title}（${displayCurrency} 純滾存參考）\n` +
@@ -477,11 +545,13 @@
           `• 不提取滾存：25年後預期退保價值 ${fmt(nw25)}`;
       }
 
-      return `${body}${fxLine}\n\n👉 ${cta}\n非保證紅利／回報按現行假設計算，實際以保單條款為準。`;
+      return `${body}${fxLine}\n\n👉 ${cta}${sigLine}\n非保證紅利／回報按現行假設計算，實際以保單條款為準。`;
     }
 
     function syncWhatsAppLink() {
-      const phoneDigits = (document.getElementById('waPhone').value || '').replace(/[^\d]/g, '');
+      const overridePhone = (document.getElementById('waPhone').value || '').trim();
+      const fallbackPhone = (document.getElementById('advisorPhone').value || '').trim();
+      const phoneDigits = (overridePhone || fallbackPhone).replace(/[^\d]/g, '');
       const text = encodeURIComponent(document.getElementById('waCopyText').value || '');
       const link = document.getElementById('openWaLink');
       link.href = phoneDigits ? `https://wa.me/${phoneDigits}?text=${text}` : `https://wa.me/?text=${text}`;
@@ -584,7 +654,7 @@
         ? `${baseDisclaimer}（USD 按參考匯率 ${fxRate.toFixed(2)} 估算，非實際保單幣種）`
         : baseDisclaimer;
       const showAdvisorFooter = document.getElementById('showAdvisorFooter').checked;
-      const advisorText = document.getElementById('advisorText').value;
+      const advisorText = buildAdvisorFooterText();
 
       document.getElementById('netPrincipalPreview').textContent = `${displayCurrency} ${fmt(netPrincipal)}`;
 
@@ -818,8 +888,23 @@
       ctx.restore();
     }
 
+    ['advisorName', 'advisorPhone', 'advisorEmail'].forEach(id => {
+      document.getElementById(id).addEventListener('input', () => {
+        saveAdvisorCard();
+        render();
+      });
+    });
+
+    document.getElementById('clearCardBtn').addEventListener('click', () => {
+      document.getElementById('advisorName').value = '';
+      document.getElementById('advisorPhone').value = '';
+      document.getElementById('advisorEmail').value = '';
+      try { localStorage.removeItem(CARD_STORAGE_KEY); } catch (_) {}
+      render();
+    });
+
     document.querySelectorAll('input, select').forEach(el => {
-      if (el.id === 'summaryText' || el.id === 'waCopyText') return;
+      if (['summaryText', 'waCopyText', 'advisorName', 'advisorPhone', 'advisorEmail'].includes(el.id)) return;
       el.addEventListener('input', render);
       el.addEventListener('change', render);
     });
@@ -863,44 +948,17 @@
     });
 
     document.getElementById('resetBtn').addEventListener('click', () => {
+      NUMERIC_FIELD_IDS.forEach(id => {
+        document.getElementById(id).value = '';
+      });
       summaryManuallyEdited = false;
       waManuallyEdited = false;
-      setDisplayMode('both');
-      document.getElementById('currency').value = 'HKD';
-      document.getElementById('fxRate').value = '7.80';
-      document.getElementById('planTitle').value = '《萬年青星河計劃》';
-      document.getElementById('principal').value = 500000;
-      document.getElementById('rebate').value = 17297;
-      document.getElementById('annualWithdraw').value = 25000;
-      document.getElementById('growthBase').value = 'principal';
-      document.getElementById('showGrowth').checked = true;
-      document.getElementById('showBreakeven').checked = true;
-      document.getElementById('w_acc_label').value = '累積期 (2年)';
-      document.getElementById('w_acc_badge').value = '第25個月';
-      document.getElementById('w_acc_dots').value = '1, 2';
-      document.getElementById('nw_acc_label').value = '累積期 (2年)';
-      document.getElementById('w_cv_10').value = 444000;
-      document.getElementById('w_cv_15').value = 558000;
-      document.getElementById('w_cv_20').value = 735000;
-      document.getElementById('w_cv_25').value = 950000;
-      document.getElementById('nw_cv_10').value = 788000;
-      document.getElementById('nw_cv_15').value = 1174000;
-      document.getElementById('nw_cv_20').value = 1756000;
-      document.getElementById('nw_cv_25').value = 2492000;
-      document.getElementById('showSummary').checked = true;
-      document.getElementById('waAngle').value = 'compare';
-      document.getElementById('waPhone').value = '+85260203169';
-      document.getElementById('waCta').value = '回覆「星河」為你度身對位退休及傳承方案';
-      document.getElementById('showDisclaimer').checked = true;
-      document.getElementById('disclaimerText').value = '註：以上數字僅供說明參考，非保證紅利／回報按現行假設計算，實際以保單條款及計劃書為準。';
-      document.getElementById('showAdvisorFooter').checked = true;
-      document.getElementById('advisorText').value = 'Jeff Fok · 永明金融理財顧問 · WhatsApp +85260203169 · IG @colorful.life.4u';
       render();
     });
 
     function buildFileName(ext) {
       const { isFxUsd, fxRate, displayCurrency } = getCurrencyState();
-      const rawPrincipal = Number(document.getElementById('principal').value) || 500000;
+      const rawPrincipal = Number(document.getElementById('principal').value) || 0;
       const shownPrincipal = Math.round(isFxUsd ? rawPrincipal / fxRate : rawPrincipal);
       const title = document.getElementById('planTitle').value.replace(/[《》\s]/g, '') || '萬年青星河計劃';
       const suffix = getDisplayMode() === 'no_withdraw' ? '_純滾存' : '';
@@ -922,6 +980,7 @@
       link.click();
     });
 
+    loadAdvisorCard();
     if (document.fonts && document.fonts.ready) {
       document.fonts.ready.then(render);
     } else {
